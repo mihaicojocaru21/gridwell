@@ -18,9 +18,9 @@ function splice(ps, a, b, add) {
 }
 const plain = (ps, a, b) => { let s = ''; ps.forEach((p, i) => { s += (i ? '\n' : '') + (p.runs || []).map(r => r.fld || r.x ? '\uFFFC' : r.t.replace(/\v/g, '\n')).join(''); }); return s.slice(a, b).replace(/\uFFFC/g, ''); };
 /** Formats characters a..b, or whole paragraphs with their empty ends when `all`. */
-const strip = (o, patch) => { for (const k in patch) if (patch[k] === null || patch[k] === undefined) delete o[k]; else o[k] = clone(patch[k]); return o; };
-function format(ps, a, b, patch) { let o = 0; for (const p of ps) { const n = pl(p), x = Math.max(0, a - o), y = Math.min(n, b - o); if (y > x) { const i = cut(p, x), j = cut(p, y); for (let k = i; k < j; k++) p.runs[k].p = strip({ ...p.runs[k].p }, patch); tidy(p); } if (a <= o + n && b > o + n || !n && a <= o && b >= o) p.end = strip({ ...p.end }, patch); o += n + 1; } }
-function formatAll(text, patch) { text.paras = text.paras?.length ? text.paras : [{ runs: [] }]; for (const p of text.paras) { for (const r of p.runs || []) r.p = strip({ ...r.p }, patch); p.end = strip({ ...p.end }, patch); } }
+const strip = (o, patch, p) => { if (typeof patch === 'function') patch = patch(o, p); for (const k in patch) if (patch[k] === null || patch[k] === undefined) delete o[k]; else o[k] = clone(patch[k]); return o; };
+function format(ps, a, b, patch) { let o = 0; for (const p of ps) { const n = pl(p), x = Math.max(0, a - o), y = Math.min(n, b - o); if (y > x) { const i = cut(p, x), j = cut(p, y); for (let k = i; k < j; k++) p.runs[k].p = strip({ ...p.runs[k].p }, patch, p); tidy(p); } if (a <= o + n && b > o + n || !n && a <= o && b >= o) p.end = strip({ ...p.end }, patch, p); o += n + 1; } }
+function formatAll(text, patch) { text.paras = text.paras?.length ? text.paras : [{ runs: [] }]; for (const p of text.paras) { for (const r of p.runs || []) r.p = strip({ ...r.p }, patch, p); p.end = strip({ ...p.end }, patch, p); } }
 
 let ed = null; // {id, cell, box, a, b, pending}
 const model = page => { const f = App.find(page, ed.id); if (!f) return null; const o = ed.cell ? f.el.table.rows[ed.cell[0]].cells[ed.cell[1]] : f.el; o.text ||= {}; o.text.paras = o.text.paras?.length ? o.text.paras : [{ runs: [] }]; return o.text; };
@@ -39,9 +39,12 @@ function point(o) {
   for (const s of p.querySelectorAll('[data-r]')) { const t = s.firstChild, len = s.dataset.fld !== undefined ? 1 : t?.length || 0; if (k <= len && t) return s.dataset.fld !== undefined ? [p, [...p.childNodes].indexOf(s) + k] : [t, k]; k -= len; }
   return [p, p.querySelector(':scope > .bu') ? 1 : 0];
 }
-function select(a, b = a) { ed.a = a; ed.b = b; const s = getSelection(), x = point(a), y = point(b); s.setBaseAndExtent(x[0], x[1], y[0], y[1]); }
+function select(a, b = a) { if (a !== ed.a || b !== ed.b) ed.pending = null; ed.a = a; ed.b = b; const s = getSelection(), x = point(a), y = point(b); s.setBaseAndExtent(x[0], x[1], y[0], y[1]); }
 const range = () => [Math.min(ed.a, ed.b), Math.max(ed.a, ed.b)];
 document.addEventListener('selectionchange', () => { if (!ed || ed.busy) return; const s = getSelection(); if (!s.anchorNode || !ed.box.contains(s.anchorNode) || !ed.box.contains(s.focusNode)) return; const a = offset(s.anchorNode, s.anchorOffset), b = offset(s.focusNode, s.focusOffset); if (a !== ed.a || b !== ed.b) { ed.a = a; ed.b = b; ed.pending = null; App.breakUndo(); App.onselect?.(); } });
+
+// The browser hides the selection while a field such as the font size has the keyboard, so it is painted here.
+document.addEventListener('focusin', e => { CSS.highlights?.delete('kept'); if (!ed || ed.a === ed.b || ed.box.contains(e.target) || !e.target.matches?.('input')) return; const [a, b] = range(), r = new Range(); r.setStart(...point(a)); r.setEnd(...point(b)); CSS.highlights?.set('kept', new Highlight(r)); });
 
 /** Changes the text of the shape being edited, then puts the cursor back. */
 function change(fn, key, a, b) {
@@ -126,7 +129,7 @@ function begin(id, cell, where = 'end') {
 }
 /** Ends editing. An empty text box that was never filled is removed, as in PowerPoint. */
 function stop(quiet) {
-  if (!ed) return; App.maths?.close(undefined, quiet); const { id, cell } = ed, f = App.find(App.page(), id); ed = null; getSelection().removeAllRanges(); document.activeElement?.blur?.();
+  if (!ed) return; App.maths?.close(undefined, quiet); const { id, cell } = ed, f = App.find(App.page(), id); ed = null; CSS.highlights?.delete('kept'); getSelection().removeAllRanges(); document.activeElement?.blur?.();
   if (quiet) return; if (f && !cell && f.el.tb && !f.el.ph && R.isEmpty(f.el.text)) { App.sel.delete(id); App.edit(p => { drop(p.els, id); }, { key: `type-${id}` }); } else App.onchange();
 }
 const drop = (els, id) => { const i = els.findIndex(e => e.id === id); if (i >= 0) els.splice(i, 1); else for (const e of els) if (e.kids) drop(e.kids, id); };
@@ -141,7 +144,7 @@ window.TextEdit = {
   mark: () => ed && { id: ed.id, cell: ed.cell, a: ed.a, b: ed.b }, restore: m => { if (App.find(App.page(), m.id)) { begin(m.id, m.cell, 'end'); const n = total(now().paras); select(Math.min(m.a, n), Math.min(m.b, n)); if (m.b === m.a + 1 && App.maths?.all(now().paras).includes(m.a)) App.maths.open(m.a); } },
   redraw() { if (ed) { const { a, b } = ed; if (attach()) select(a, b); else ed = null; } },
   /** Formats the selected characters; with only a cursor, what is typed next. */
-  apply(patch) { const [a, b] = range(); if (a === b) { ed.pending = { ...ed.pending, ...patch }; if (!total(now().paras)) change(ps => { ps[0].end = strip({ ...ps[0].end }, patch); }, null, 0); App.onselect?.(); } else change(ps => format(ps, a, b, patch), null, ed.a, ed.b); },
+  apply(patch, before) { const [a, b] = range(); if (a === b) { if (typeof patch === 'function') patch = patch(this.state().run, this.state().para); if (before) change((ps, t) => before(t), null, a); ed.pending = { ...ed.pending, ...patch }; if (!total(now().paras)) change(ps => { ps[0].end = strip({ ...ps[0].end }, patch); }, null, 0); App.onselect?.(); } else change((ps, t) => { before?.(t); format(ps, a, b, patch); }, null, ed.a, ed.b); },
   applyPara(patch) { const [a, b] = range(); change(ps => { const i = at(ps, a)[0], j = at(ps, b)[0]; for (let k = i; k <= j; k++) ps[k].p = strip({ ...ps[k].p }, patch); }, null, ed.a, ed.b); },
   change, insert, remove: () => { const [a, b] = range(); if (a !== b) change(ps => splice(ps, a, b, [{ runs: [] }]), null, a); },
   insertParas(ps) { const [a, b] = range(), n = total(ps); change(q => splice(q, a, b, ps.length === 1 ? [{ runs: ps[0].runs }] : ps), null, a + n); },

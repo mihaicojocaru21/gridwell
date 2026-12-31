@@ -196,7 +196,8 @@ function ribbon(host, { tabs, quick = [], end = [], file, run, menus = null, log
       const arrow = h('button', { tabindex: '-1', 'aria-label': `${i.label} choices`, onclick: open }, Object.assign(icon('down'), { style: 'font-size:10px' }));
       if (i.editable === false) input.addEventListener('click', open);
       else input.addEventListener('focus', () => input.select());
-      input.addEventListener('keydown', e => { e.stopPropagation(); if (e.key === 'Enter') { const v = input.value; api.focusBack?.(); go(i, v, box); } else if (e.key === 'Escape') { input.value = label(state[i.id]?.value); api.focusBack?.(); } else if (e.key === 'ArrowDown') { e.preventDefault(); open(); } });
+      input.addEventListener('keydown', e => { e.stopPropagation(); if (e.key === 'Enter') { e.preventDefault(); const v = input.value; api.focusBack?.(); go(i, v, box); } // without preventDefault the same key press goes on into the text
+         else if (e.key === 'Escape') { input.value = label(state[i.id]?.value); api.focusBack?.(); } else if (e.key === 'ArrowDown') { e.preventDefault(); open(); } });
       input.addEventListener('blur', () => { input.value = label(state[i.id]?.value); });
       box.append(arrow);
       reg(i.id, s => { if (document.activeElement !== input) input.value = label(s.value); input.disabled = arrow.disabled = !!s.disabled; box.hidden = !!s.hidden; });
@@ -214,12 +215,13 @@ function ribbon(host, { tabs, quick = [], end = [], file, run, menus = null, log
     }
     const big = i.size === 'large', text = big || i.size === 'small';
     if (i.type === 'color') {
-      // The main part applies the last colour, the arrow opens the palette. Value: "#rrggbb" or null.
+      // In the ribbon the main part applies the last colour and the arrow opens the palette. In the row under the menus both open it, and the bar shows the colour in use.
+      // Value: "#rrggbb" or null.
       let last = i.value ?? '#b01e1e';
-      const bar = h('i', { style: { background: last || 'transparent' } }), mainB = h('button', { class: 'k-cmd', ...attrs(i), onclick: () => go(i, last) }, h('span', { class: 'k-swatch' }, icon(i.icon), bar));
-      const arrow = h('button', { class: 'k-cmd', tabindex: '-1', 'aria-label': `${i.label} choices`, onclick: () => colors(box, { value: state[i.id]?.value, none: i.none, pick: c => { last = c; bar.style.background = c || 'transparent'; go(i, c); } }) }, Object.assign(icon('down'), { className: 'ic drop' }));
+      const bar = h('i', { style: { background: last || 'transparent' } }), open = () => colors(box, { value: state[i.id]?.value, none: i.none, pick: c => { last = c; if (!oneRow) bar.style.background = c || 'transparent'; go(i, c); } }), mainB = h('button', { class: 'k-cmd', ...attrs(i), onclick: () => oneRow ? open() : go(i, last) }, h('span', { class: 'k-swatch' }, icon(i.icon), bar));
+      const arrow = h('button', { class: 'k-cmd', tabindex: '-1', 'aria-label': `${i.label} choices`, onclick: open }, Object.assign(icon('down'), { className: 'ic drop' }));
       const box = h('span', { class: 'k-split' }, mainB, arrow);
-      reg(i.id, s => { mainB.disabled = arrow.disabled = !!s.disabled; box.hidden = !!s.hidden; });
+      reg(i.id, s => { mainB.disabled = arrow.disabled = !!s.disabled; box.hidden = !!s.hidden; if (oneRow && 'value' in s) bar.style.background = s.value || (i.icon === 'fontColor' ? 'currentColor' : 'transparent'); });
       return box;
     }
     const drop = () => Object.assign(icon('down'), { className: 'ic drop' }), open = el => menu(el, typeof i.menu === 'function' ? i.menu() : i.menu);

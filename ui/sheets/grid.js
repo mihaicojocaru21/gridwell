@@ -175,6 +175,8 @@ function drawFrame() {
     d.dataset[cols ? 'c' : 'r'] = g.dataset.grip = i;
     if (cols) { d.style.left = left[i] + 'px'; d.style.width = left[i + 1] - left[i] + 'px'; } else { d.style.top = topOf(i) + 'px'; d.style.height = heightOf(i) + 'px'; }
     d.append(g);
+    // The arrow opens the same menu as a right-click, for people who do not think of one.
+    if (cols && left[i + 1] - left[i] >= 44) d.append(h('button', { class: 'more', tabindex: '-1', 'aria-label': `Sort and more for column ${colName(i)}`, onpointerdown: e => e.stopPropagation(), onclick: e => { const b = e.currentTarget.getBoundingClientRect(); d.dispatchEvent(new MouseEvent('contextmenu', { bubbles: true, cancelable: true, clientX: b.left, clientY: b.bottom + 4 })); } }, icon('down')));
     return d;
   };
   heads($('cols').firstElementChild, w.c0, w.c1, i => make(true, i)); heads($('rows').firstElementChild, w.r0, w.r1, i => make(false, i));

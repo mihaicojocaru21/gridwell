@@ -51,6 +51,47 @@ impl Workbook {
             && (bold(a.r0) && !bold(a.r0 + 1) || cols().any(|c| cell(a.r0 + 1, c).is_some_and(|x| !matches!(x.value, Value::Text(_) | Value::Empty))))
     }
 
+    /// The list to sort when only a column was chosen, and whether its first row holds headings.
+    /// Rows above the headings, such as a title, are left out. So is a table's row of totals.
+    pub fn sort_area(&self, sheet: usize, col: u32) -> Result<(Rect, bool), String> {
+        self.check_sheet(sheet)?;
+        let s = &self.sheets[sheet];
+        let used = s.used().ok_or("There is nothing to sort here")?;
+        let across = |a: &Rect| a.c0 <= col && col <= a.c1;
+        if let Some(f) = s.filter.as_ref().map(|f| f.rect).filter(across) { return Ok((Rect { r1: f.r1.min(used.r1), ..f }, true)); }
+        if let Some(l) = s.lists.iter().find(|l| across(&l.rect)) { return Ok((Rect { r1: l.rect.r1 - l.totals as u32, ..l.rect }, true)); }
+        // The tallest block of cells that this column is part of.
+        let mut filled = Vec::new();
+        s.each(Rect { r0: 0, r1: used.r1, c0: col, c1: col }, &mut |r, _, x| if x.value != Value::Empty { filled.push(r); });
+        filled.sort_unstable();
+        let mut best: Option<Rect> = None;
+        let mut next = 0;
+        for r in filled {
+            if r < next { continue; }
+            let a = self.region(sheet, r, col);
+            next = a.r1 + 1;
+            if best.is_none_or(|b| a.rows() > b.rows()) { best = Some(a); }
+        }
+        let mut a = best.ok_or("This column is empty, so there is nothing to sort")?;
+        // Whole rows move, also past an empty column, so what stands in one row stays together.
+        let wide = |a: Rect| Rect { c0: 0, c1: used.c1, ..a };
+        let frozen = self.sheets[sheet].freeze.0;
+        if frozen > a.r0 && frozen <= a.r1 { a.r0 = frozen - 1; return Ok((wide(a), true)); }
+        // A title right above the headings fills less than half of the row.
+        let full = |r: u32| { let mut n = 0; s.each(Rect { r0: r, r1: r, ..a }, &mut |_, _, x| n += (x.value != Value::Empty) as u32); n };
+        while a.r0 < a.r1 && full(a.r0) * 2 < a.cols() { a.r0 += 1; }
+        Ok((wide(a), self.looks_like_headings(sheet, a)))
+    }
+    /// Like `has_headings`, but some headings may be missing.
+    fn looks_like_headings(&self, sheet: usize, a: Rect) -> bool {
+        if a.rows() < 2 { return false; }
+        let row = |r| (a.c0..=a.c1).filter_map(|c| self.cell((sheet, r, c)).filter(|x| x.value != Value::Empty).map(|x| (c, x))).collect::<Vec<_>>();
+        let (top, below) = (row(a.r0), row(a.r0 + 1));
+        !top.is_empty() && top.iter().all(|(_, x)| matches!(x.value, Value::Text(_)))
+            && (top.iter().all(|(_, x)| x.fmt.bold) && !below.iter().all(|(_, x)| x.fmt.bold)
+                || below.iter().any(|(c, x)| !matches!(x.value, Value::Text(_)) && top.iter().any(|t| t.0 == *c)))
+    }
+
     /// Sorts whole rows of a list by one column and returns the rows sorted.
     pub fn sort(&mut self, sheet: usize, rect: Rect, col: u32, ascending: bool) -> Result<Rect, String> {
         self.check_sheet(sheet)?;

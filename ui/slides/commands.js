@@ -18,6 +18,23 @@ App.col = col;
 const cellsOf = el => { const t = el.table, c = App.cells?.id === el.id ? App.cells : null, out = []; t.rows.forEach((r, i) => r.cells.forEach((q, j) => { if (!c || i >= Math.min(c.a[0], c.b[0]) && i <= Math.max(c.a[0], c.b[0]) && j >= Math.min(c.a[1], c.b[1]) && j <= Math.max(c.a[1], c.b[1])) out.push(q); })); return out; };
 const texts = p => App.leaves(p).flatMap(e => e.kind === 'table' ? cellsOf(e).map(c => c.text ||= {}) : e.kind === 'sp' && !Stage.isLine(e) ? [e.text ||= { body: {}, paras: [] }] : []), refit = p => { const ctx = App.ctx(p); for (const e of App.leaves(p)) R.fit(e, ctx); };
 const fmt = (patch, key) => { if (TextEdit.on) return TextEdit.apply(patch); if (!App.sel.size) return; App.edit(p => { for (const t of texts(p)) TextEdit.formatAll(t, patch); refit(p); }, { key }); };
+/** The size of a run in hundredths of a point, with what its paragraph and placeholder give. */
+const defSize = (el, p, page) => { const ctx = App.ctx(page), table = el?.kind === 'table'; return (table ? R.para({ text: {} }, ctx, p || {}, [{}]) : R.para(el, ctx, p || {})).def?.sz || 1800; };
+/** Text that was shrunk to fit keeps the size it is shown at, and from then on the sizes chosen by hand hold, as in Google Slides. */
+const keepSizes = (t, el, page) => { if (!el || el.kind !== 'sp') return; const b = R.bodyOf(R.chain(el, App.ctx(page))); if (b.fit !== 'shrink') return; const k = (b.scale || 1e5) / 1e5; if (k !== 1) TextEdit.formatAll(t, (r, p) => ({ sz: Math.round((r.sz || defSize(el, p, page)) * k / 50) * 50 })); t.body = { ...t.body, fit: 'none', scale: null, red: null }; };
+/** Changes sizes. `f` gets the size of each run and gives the new one. */
+const setSizes = (f, key) => {
+  const by = (el, page) => (r, p) => ({ sz: Math.min(400000, Math.max(100, f(r.sz || defSize(el, p, page)))) });
+  if (TextEdit.on) { const el = () => App.find(App.page(), TextEdit.on.id)?.el; return TextEdit.apply((r, p) => by(el(), App.page())(r, p), t => keepSizes(t, TextEdit.on.cell ? null : el(), App.page())); }
+  if (!App.sel.size) return;
+  App.edit(page => { for (const e of App.leaves(page)) for (const t of e.kind === 'table' ? cellsOf(e).map(c => c.text ||= {}) : e.kind === 'sp' && !Stage.isLine(e) ? [e.text ||= { body: {}, paras: [] }] : []) { keepSizes(t, e, page); TextEdit.formatAll(t, by(e, page)); } refit(page); }, { key });
+};
+/** Whether the chosen text has more than one size. */
+App.mixedSize = () => {
+  const el = TextEdit.on ? App.find(App.page(), TextEdit.on.id)?.el : null, seen = new Set(), look = (ps, el) => { for (const p of ps || []) for (const r of p.runs || []) if (r.t || r.fld) seen.add(r.p?.sz || defSize(el, p)); };
+  if (TextEdit.on) { const [a, b] = TextEdit.range(); if (a === b) return false; look(TextEdit.pieces(), el); } else for (const e of App.leaves()) if (e.kind === 'table') cellsOf(e).forEach(c => look(c.text?.paras, e)); else if (e.kind === 'sp') look(e.text?.paras, e);
+  return seen.size > 1;
+};
 const pfmt = patch => { if (TextEdit.on) return TextEdit.applyPara(patch); if (!App.sel.size) return; App.edit(p => { for (const t of texts(p)) { t.paras = t.paras?.length ? t.paras : [{ runs: [] }]; for (const q of t.paras) { q.p = { ...q.p }; for (const k in patch) if (patch[k] === null) delete q.p[k]; else q.p[k] = clone(patch[k]); } } refit(p); }); };
 /** How the text at the cursor or in the selection looks, with everything inherited filled in. */
 App.textNow = () => {
@@ -30,9 +47,10 @@ const toggles = { bold: 'b', italic: 'i' };
 for (const k in toggles) C[k] = () => fmt({ [toggles[k]]: !App.textNow()?.[toggles[k]] });
 C.underline = () => { const u = App.textNow()?.u; fmt({ u: u && u !== 'none' ? 'none' : 'sng' }); }; C.strike = () => { const s = App.textNow()?.s; fmt({ s: s && s !== 'noStrike' ? 'noStrike' : 'sngStrike' }); };
 C.superscript = () => fmt({ base: App.textNow()?.base > 0 ? 0 : 30000 }); C.subscript = () => fmt({ base: App.textNow()?.base < 0 ? 0 : -25000 });
-C.font = v => fmt({ font: v }); C.size = v => { v = parseFloat(String(v).replace(',', '.')); if (v >= 1 && v <= 4000) fmt({ sz: Math.round(v * 100) }); };
+C.font = v => fmt({ font: v }); C.size = v => { v = parseFloat(String(v).replace(',', '.')); if (v >= 1 && v <= 4000) setSizes(() => Math.round(v * 100)); else Kit.toast('Type a size between 1 and 4000', { error: true }); };
 const SIZES = [8, 9, 10, 10.5, 11, 12, 14, 16, 18, 20, 24, 28, 32, 36, 40, 44, 48, 54, 60, 66, 72, 80, 88, 96, 115, 138, 166]; App.SIZES = SIZES;
-const step = d => { const n = App.textNow(); if (!n) return; const s = (n.sz || 1800) / 100, v = d > 0 ? SIZES.find(x => x > s + .01) || s + 10 : SIZES.findLast(x => x < s - .01) || Math.max(1, s - 1); fmt({ sz: v * 100 }, 'size'); }; C.grow = () => step(1); C.shrink = () => step(-1);
+// One point at a time, each size on its own, as in Google Slides.
+C.grow = () => setSizes(s => s + 100, 'size'); C.shrink = () => setSizes(s => s - 100, 'size');
 C.color = x => fmt({ fill: x ? { t: 'solid', c: col(x) } : null }); C.highlight = x => fmt({ hl: x ? col(x) : null }); C.spacing = v => fmt({ spc: v });
 C.clearFormat = () => fmt({ sz: null, b: null, i: null, u: null, s: null, fill: null, font: null, base: null, spc: null, cap: null, hl: null });
 C.case = kind => { const f = { lower: s => s.toLowerCase(), upper: s => s.toUpperCase(), sentence: s => s.toLowerCase().replace(/(^|[.!?]\s+)(\p{L})/gu, (_, a, b) => a + b.toUpperCase()), title: s => s.toLowerCase().replace(/(^|[\s(-])(\p{L})/gu, (_, a, b) => a + b.toUpperCase()), swap: s => [...s].map(c => c === c.toUpperCase() ? c.toLowerCase() : c.toUpperCase()).join('') }[kind]; if (TextEdit.on) { const [a, b] = TextEdit.range(); if (a === b) return; const n = TextEdit.pieces(); for (const p of n) for (const r of p.runs) if (!r.fld && !r.x) r.t = f(r.t); TextEdit.insertParas(n); TextEdit.selectText(a, b); } else App.edit(p => { for (const t of texts(p)) for (const q of t.paras || []) for (const r of q.runs || []) if (!r.fld && !r.x) r.t = f(r.t); }); };

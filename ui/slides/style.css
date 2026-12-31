@@ -143,3 +143,6 @@
 #marks .outline { position: absolute; inset: 0; overflow: visible; pointer-events: none; } .outline path { stroke: #c0392b; stroke-width: 1.5; } .outline .way { stroke: transparent; stroke-width: 9; fill: none; pointer-events: stroke; cursor: copy; } .outline .arm { stroke: #3f6f1f; stroke-width: 1; }
 .handle.pt { border-radius: 0; width: 9px; height: 9px; margin: -4.5px; background: #1b1b1b; border-color: #fff; cursor: move; } .handle.pt.on { background: #f2b705; } .handle.ctl { width: 9px; height: 9px; margin: -4.5px; background: #fff; cursor: move; }
 .dropper { position: fixed; z-index: 200; display: flex; align-items: center; gap: 8px; padding: 6px 8px; background: var(--card); color: var(--text); border: 1px solid var(--stroke); border-radius: 6px; pointer-events: none; font-size: 12px; } .dropper[hidden] { display: none; } .dropper i { width: 24px; height: 24px; border-radius: 4px; border: 1px solid var(--stroke); } .dropping #stage, .dropping #stage * { cursor: crosshair !important; }
+
+/* Selected text keeps its own colour, so a new one can be seen at once. */
+.editing ::selection, .editing::selection { background: rgb(63 111 31 / .28); } ::highlight(kept) { background-color: rgb(63 111 31 / .28); }

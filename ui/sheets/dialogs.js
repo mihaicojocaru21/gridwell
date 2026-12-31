@@ -96,10 +96,10 @@ async function checkDialog() {
 
 // ---- Data tools ----
 async function sortDialog() {
-  const s = info.filter && inside(info.filter.rect, at.r, at.c) ? info.filter.rect : listArea();
-  if (s.r0 === s.r1) return toast('Select the list you want to sort first', { error: true });
+  let s, headings; try { [s, headings] = await sortWhat(); } catch (e) { return toast(String(e), { error: true }); }
+  const col = at.c; if (s.r0 === s.r1) return toast('Select the list you want to sort first', { error: true });
   await selectRect(s);
-  const cols = await headingNames(s), rowsBox = h('div', { class: 'page', style: { minHeight: '120px' } }), keys = [[clamp(at.c, s.c0, s.c1), true]], head = tick('My data has headings', hasHeadings(s), () => draw());
+  const cols = await headingNames(s), rowsBox = h('div', { class: 'page', style: { minHeight: '120px' } }), keys = [[clamp(col, s.c0, s.c1), true]], head = tick('My data has headings', headings, () => draw());
   const draw = () => rowsBox.replaceChildren(...keys.map((k, i) => h('div', { class: 'rowline' }, h('span', { style: { width: '56px' } }, i ? 'Then by' : 'Sort by'), pickOne(cols.map(c => ({ value: c.value, label: head.box.checked ? c.label : `Column ${colName(c.value)}` })), k[0], v => { k[0] = +v; }), pickOne([['1', 'A to Z, smallest first'], ['', 'Z to A, largest first']], k[1] ? '1' : '', v => { k[1] = !!v; }), h('button', { type: 'button', class: 'k-cmd', 'aria-label': 'Remove level', disabled: keys.length < 2, onclick: () => { keys.splice(i, 1); draw(); } }, icon('delete')))), h('div', {}, h('button', { type: 'button', class: 'k-btn', disabled: keys.length > 5, onclick: () => { keys.push([cols.find(c => !keys.some(k => k[0] === c.value))?.value ?? s.c0, true]); draw(); } }, icon('add'), 'Add level')));
   draw();
   if (await dialog({ title: 'Sort', wide: true, body: h('div', { class: 'page', style: { minHeight: 0 } }, head, rowsBox), buttons: [{ label: 'Sort', value: true, primary: true }, { label: 'Cancel', value: false }] })) task('sort_by', { rect: s, keys, headings: head.box.checked });

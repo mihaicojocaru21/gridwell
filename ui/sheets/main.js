@@ -348,7 +348,7 @@ $('sheet').addEventListener('contextmenu', async e => {
   const n = s.r1 - s.r0 + 1, m = s.c1 - s.c0 + 1, k = key(at.r, at.c), note = info.notes.some(x => key(x[0], x[1]) === k), link = linkAt(at.r, at.c);
   menu({ x: e.clientX, y: e.clientY }, [
     { label: 'Cut', icon: 'cut', keys: 'Ctrl+X', run: () => copyCells(true) }, { label: 'Copy', icon: 'copy', keys: 'Ctrl+C', run: () => copyCells(false) }, { label: 'Paste', icon: 'paste', keys: 'Ctrl+V', run: () => pasteButton() }, { label: 'Paste special', items: pasteItems() }, '-',
-    ...(kind === 'col' ? [{ label: 'Insert', icon: 'add', run: () => insert(false, s.c0, m) }, { label: 'Delete', icon: 'delete', run: () => removeAll(false) }] : kind === 'row' ? [{ label: 'Insert', icon: 'add', run: () => insert(true, s.r0, n) }, { label: 'Delete', icon: 'delete', run: () => removeAll(true) }]
+    ...(kind === 'col' ? [...sortItems(), { label: info.filter ? 'Remove the filter' : 'Create a filter', icon: 'filter', run: () => run('filter') }, '-', { label: 'Insert', icon: 'add', run: () => insert(false, s.c0, m) }, { label: 'Delete', icon: 'delete', run: () => removeAll(false) }] : kind === 'row' ? [{ label: 'Insert', icon: 'add', run: () => insert(true, s.r0, n) }, { label: 'Delete', icon: 'delete', run: () => removeAll(true) }]
       : [{ label: 'Insert', icon: 'add', items: insertItems() }, { label: 'Delete', icon: 'delete', items: deleteItems() }]),
     { label: 'Clear contents', icon: 'clear', keys: 'Delete', run: clearCells }, '-',
     ...(kind === 'cell' ? [about.spark && { label: 'Sparklines', icon: 'sparkLine', items: [{ label: 'Edit data of the group…', run: () => sparkData(true) }, { label: 'Edit data of this sparkline…', run: () => sparkData(false) }, '-', { label: 'Group', run: () => run('sparkJoin') }, { label: 'Ungroup', run: () => run('sparkPart') }, '-', { label: 'Clear selected sparklines', run: () => clearSparks(false) }, { label: 'Clear selected sparkline groups', run: () => clearSparks(true) }] }, { label: 'Filter', icon: 'filter', run: () => run('filter') }, { label: 'Sort', icon: 'sort', items: sortItems() }, '-', { label: note ? 'Edit note' : 'New note', icon: 'comment', keys: 'Shift+F2', run: () => run('note') }, note && { label: 'Delete note', run: () => task('note', { r: at.r, c: at.c, text: null }) }, { label: 'Format cells…', icon: 'formatCells', keys: 'Ctrl+1', run: () => run('formatCells') }, about.list && { label: 'Pick from list…', keys: 'Alt+Down', run: pickFromList }, { label: 'Define name…', icon: 'name', run: () => run('defineName') }, { label: link ? 'Edit link…' : 'Link…', icon: 'link', keys: 'Ctrl+K', run: () => run('link') }, link && { label: 'Open link', run: () => openLink(link) }, link && { label: 'Remove link', run: () => task('link', { r: at.r, c: at.c, to: null, text: null }) }]
@@ -367,9 +367,18 @@ const insertItems = () => { const s = selection(), n = Math.min(s.r1 - s.r0 + 1,
 const deleteItems = () => [...shiftItems(true), { label: 'Delete sheet rows', icon: 'rows', run: () => removeAll(true) }, { label: 'Delete sheet columns', icon: 'columns', run: () => removeAll(false) }, '-', { label: 'Delete sheet', icon: 'delete', disabled: sheets.length < 2, run: () => deleteSheet(sheet) }];
 const sortItems = () => [{ label: 'Sort A to Z', icon: 'sortUp', run: () => run('sortUp') }, { label: 'Sort Z to A', icon: 'sortDown', run: () => run('sortDown') }, { label: 'Custom sort…', icon: 'sort', run: () => run('sort') }];
 /** Sorts the list around the cell. The top row counts as headings when it is text over numbers, or is filtered or bold. */
+/** What sorting works on, and whether its first row holds headings. With a whole column selected, that is the list the column belongs to: its rows stay together. */
+async function sortWhat() {
+  if (info.filter && inside(info.filter.rect, at.r, at.c)) return [info.filter.rect, true];
+  if (wholeCols(selection())) return invoke('sort_area', { sheet, col: at.c });
+  const s = listArea(); return [s, hasHeadings(s)];
+}
 async function sortNow(asc) {
-  const s = info.filter && inside(info.filter.rect, at.r, at.c) ? info.filter.rect : listArea();
-  return task('sort_by', { rect: s, keys: [[clamp(at.c, s.c0, s.c1), asc]], headings: hasHeadings(s) });
+  const whole = wholeCols(selection()), col = at.c; let s, headings;
+  try { [s, headings] = await sortWhat(); } catch (e) { return toast(String(e), { error: true }); }
+  const r = await task('sort_by', { rect: s, keys: [[clamp(at.c, s.c0, s.c1), asc]], headings });
+  if (whole && r.status) toast(`Rows ${s.r0 + 1 + headings} to ${s.r1 + 1} are sorted by column ${colName(col)}`, { action: 'Undo', run: () => run('undo') });
+  return r;
 }
 function hasHeadings(s) {
   if (s.r1 <= s.r0) return false;
@@ -571,7 +580,7 @@ const toggle = k => () => format({ [k]: !current.fmt[k] });
 const commands = {
   new: () => filePage('new'), open: () => openFile(), save: () => save(false), saveAs: () => save(true), print: () => filePage('print'),
   undo: () => step(false), redo: () => step(true), cut: () => copyCells(true), copy: () => copyCells(false), paste: () => pasteButton(), painter: () => paint(false), pasteSpecial: () => pasteDialog(),
-  font: v => format({ font: v === 'Calibri' ? null : v }), size: v => { const n = parseFloat(v); if (n >= 1 && n <= 409) setSize(n); else toast('Font size must be between 1 and 409', { error: true }); }, grow: () => { const n = (current.fmt.size || 110) / 10; setSize(SIZES.find(x => x > n) || n + 10); }, shrink: () => { const n = (current.fmt.size || 110) / 10; setSize(SIZES.findLast(x => x < n) || Math.max(1, n - 1)); },
+  font: v => format({ font: v === 'Calibri' ? null : v }), size: v => { const n = parseFloat(v); if (n >= 1 && n <= 409) setSize(n); else toast('Font size must be between 1 and 409', { error: true }); }, grow: () => setSize(Math.min(409, (current.fmt.size || 110) / 10 + 1)), shrink: () => setSize(Math.max(1, (current.fmt.size || 110) / 10 - 1)),
   bold: toggle('bold'), italic: toggle('italic'), underline: toggle('underline'), strike: toggle('strike'), wrap: toggle('wrap'), borders: () => format({ border: 'bottom', line: lineNow }), fill: v => format({ fill: hex(v) }), color: v => format({ color: hex(v) }),
   indent: () => format({ indent: Math.min(15, (current.fmt.indent || 0) + 1), ...(current.fmt.align ? {} : { align: 'left' }) }), outdent: () => format({ indent: Math.max(0, (current.fmt.indent || 0) - 1) }), merge: () => merge('center'),
   num: v => v === 'custom' ? formatDialog('Number') : format(NUMS.find(n => n[0] === v)[2]), money: () => format({ num: 'currency', decimals: 2 }), percent: () => format({ num: 'percent', decimals: 0 }), comma: () => format({ num: 'number', decimals: 2 }), moreDec: () => decimals(1), lessDec: () => decimals(-1),
@@ -581,7 +590,7 @@ const commands = {
   titles: () => pageDialog('Sheet'), pageSetup: () => pageDialog(), symbol: () => symbolDialog(), namesFrom: () => namesFrom(), advanced: () => advancedDialog(), heads: () => task('headings', { on: info.no_heads }),
   fitWide: () => pageSet({ fit: info.page.fit?.join() === '1,0' ? null : [1, 0] }), fitPage: () => pageSet({ fit: info.page.fit?.join() === '1,1' ? null : [1, 1] }), printGrid: () => pageSet({ gridlines: !info.page.gridlines }), printHead: () => pageSet({ headings: !info.page.headings }), grid: () => task('gridlines', { on: info.no_grid }),
   fx: () => functionDialog(), names: () => nameManager(), defineName: () => nameDialog(), showFormulas: () => { formulas = !formulas; refresh(); }, explain: () => explainCell(), recalc: () => change('get_status', {}),
-  sortUp: () => sortNow(true), sortDown: () => sortNow(false), sort: () => sortDialog(), filter: () => act('toggleFilter', { rect: info.filter ? info.filter.rect : listArea() }), clearFilter: async () => { const f = info.filter; for (const c of new Set([...Object.keys(f.excluded || {}), ...Object.keys(f.rules || {})])) await act('filter', { col: +c, excluded: [] }); }, reapply: async () => { for (const [c, x] of Object.entries(info.filter.excluded || {})) await act('filter', { col: +c, excluded: x }); },
+  sortUp: () => sortNow(true), sortDown: () => sortNow(false), sort: () => sortDialog(), filter: async () => { let rect = info.filter?.rect; if (!rect) try { rect = wholeCols(selection()) ? (await sortWhat())[0] : listArea(); } catch (e) { return toast(String(e), { error: true }); } return act('toggleFilter', { rect }); }, clearFilter: async () => { const f = info.filter; for (const c of new Set([...Object.keys(f.excluded || {}), ...Object.keys(f.rules || {})])) await act('filter', { col: +c, excluded: [] }); }, reapply: async () => { for (const [c, x] of Object.entries(info.filter.excluded || {})) await act('filter', { col: +c, excluded: x }); },
   ...Object.fromEntries(['line', 'column', 'stacked'].map(k => ['addSpark:' + k, () => sparkDialog(k)])), ...sparkCommands, ...slicerCommands, ...pivotCommands,
   group: () => groupCells(true), ungroup: () => groupCells(false), clearOutline: () => { const s = selection(); return task('clear_outline', { rect: isOne(s) ? null : s }); }, subtotal: () => subtotalDialog(), showDetail: () => detail(true), hideDetail: () => detail(false),
   flash: () => task('flash', { r: at.r, c: at.c }), split: () => splitDialog(), dedupe: () => dedupeDialog(), validate: () => checkDialog(), goal: () => goalDialog(),

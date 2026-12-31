@@ -33,6 +33,7 @@ body:not(.editing) :is(#cancel, #enter) { opacity: .38; pointer-events: none; }
 #cols .head.on { box-shadow: inset 0 -2px var(--accent); } #rows .head.on { box-shadow: inset -2px 0 var(--accent); }
 .grip { position: absolute; z-index: 1; }
 #cols .grip { right: -4px; top: 0; width: 8px; height: 100%; cursor: col-resize; } #rows .grip { left: 0; bottom: -3px; width: 100%; height: 6px; cursor: row-resize; }
+#cols .more { position: absolute; right: 5px; top: 3px; width: 18px; height: 17px; display: grid; place-items: center; border-radius: 4px; font-size: 10px; color: var(--text-2); opacity: 0; } #cols .head:hover .more { opacity: 1; } #cols .more:hover { background: var(--hover); color: var(--text); }
 #cols .fixed, #rows .fixed { background: var(--mica); overflow: hidden; } #cols .fixed { height: 100%; } #rows .fixed { width: 100%; }
 #cols .gap { border-right: 3px double var(--text-2); } #rows .gap { border-bottom: 3px double var(--text-2); }
 

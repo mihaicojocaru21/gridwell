@@ -303,6 +303,8 @@ fn names(doc: Doc_) -> Vec<NameView> { doc.lock().wb.names() }
 #[tauri::command(async)]
 fn longest(doc: Doc_, sheet: usize, rect: Rect, rows: bool) -> Vec<CellView> { doc.lock().wb.longest(sheet, rect, rows) }
 #[tauri::command(async)]
+fn sort_area(doc: Doc_, sheet: usize, col: u32) -> Result<(Rect, bool), String> { doc.lock().wb.sort_area(sheet, col) }
+#[tauri::command(async)]
 fn sum_area(doc: Doc_, sheet: usize, r: u32, c: u32) -> Option<Rect> { doc.lock().wb.sum_area(sheet, r, c) }
 
 /// Pictures cross to the window and back as raw bytes.
@@ -478,7 +480,7 @@ fn main() {
         .setup(|app| { shell::window(app.handle(), "main", "sheets/index.html", "Gridwell")?; Ok(()) })
         .invoke_handler(tauri::generate_handler![words, shell::look::appearance, shell::update::check_update, shell::update::install_update, shell::spell::spell_languages, shell::spell::spell_check, shell::spell::spell_suggest, shell::spell::spell_learn, several, pick_pdf, make_pdf, printers, print_page, print_paper, clipboard, 
             get_status, get_view, get_selected, jump, set_cell, clear, set_format, fill, set_width, add_sheet, act, task, filter_choices, ask, replace, step,
-            keep_copy, paste, try_formula, choices, pivot_items, names, longest, sum_area, picture, add_picture, new_file, preview, open_file, save_file, rename_file, start, recent, rescue, take_rescue, leave
+            keep_copy, paste, try_formula, choices, pivot_items, names, longest, sum_area, sort_area, picture, add_picture, new_file, preview, open_file, save_file, rename_file, start, recent, rescue, take_rescue, leave
         ])
         .on_window_event(|window, event| {
             if let WindowEvent::CloseRequested { api, .. } = event {

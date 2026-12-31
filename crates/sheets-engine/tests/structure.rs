@@ -194,3 +194,31 @@ fn a_chart_keeps_the_first_row_of_a_list_without_headings() {
     let d = data(&[&["Month", "Sales"], &["Jan", "1"], &["Feb", "2"]]);
     assert_eq!((d.labels.len(), d.series[0].name.as_str()), (2, "Sales"));
 }
+
+#[test]
+fn a_column_sorts_the_whole_list_below_its_title() {
+    let mut w = wb(&[&["Stock list"], &[], &["Ref", "", "Fruit"], &["30", "x", "Pear"], &["10", "y", "Apple"], &["20", "z", "Fig"]]);
+    let (a, headings) = w.sort_area(0, 0).unwrap();
+    assert_eq!((a, headings), (rect(2, 0, 5, 2), true));
+    assert_eq!(w.sort_area(0, 2).unwrap(), (rect(2, 0, 5, 2), true));
+    assert!(w.sort_area(0, 7).is_err());
+    // An empty column does not split the rows.
+    w = wb(&[&["Ref", "", "By", "", "", "Unit"], &["3", "", "Ann", "", "", "7"], &["1", "", "Ben", "", "", "8"]]);
+    let (a, headings) = w.sort_area(0, 0).unwrap();
+    assert_eq!((a, headings), (rect(0, 0, 2, 5), true));
+    w.sort_by(0, a, &[(0, true)], headings).unwrap();
+    assert_eq!((column(&w, 0, 3), column(&w, 2, 3), column(&w, 5, 3)), (vec!["Ref".into(), "1".into(), "3".into()], vec!["By".into(), "Ben".into(), "Ann".into()], vec!["Unit".into(), "8".into(), "7".into()]));
+    // A title right above the headings stays out too, and numbers alone are not headings.
+    w = wb(&[&["Stock list"], &["Ref", "Unit", "Fruit"], &["30", "7", "Pear"], &["10", "8", "Apple"]]);
+    assert_eq!(w.sort_area(0, 1).unwrap(), (rect(1, 0, 3, 2), true));
+    w = wb(&[&["3", "c"], &["1", "a"], &["2", "b"]]);
+    assert_eq!(w.sort_area(0, 0).unwrap(), (rect(0, 0, 2, 1), false));
+}
+#[test]
+fn a_long_list_is_found_quickly() {
+    let mut w = Workbook::default();
+    for r in 0..20_000u32 { for c in 0..6 { w.set((0, r, c), if r == 0 { "Heading" } else { "5" }).unwrap(); } }
+    let t = std::time::Instant::now();
+    assert_eq!(w.sort_area(0, 3).unwrap(), (rect(0, 0, 19_999, 5), true));
+    println!("took {:?}", t.elapsed());
+}

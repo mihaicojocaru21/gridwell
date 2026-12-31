@@ -165,7 +165,7 @@ function lookNow() {
 const lang = () => lookNow()?.rp.lang || D.defaults.rp.lang || 'en-GB';
 function toggle(k, on = true, off = k === 'u' ? 'none' : false) { const l = lookNow().rp, is = k === 'va' ? l.va === on : k === 'u' ? l.u && l.u !== 'none' && (on === true || l.u === on) : !!l[k]; setFormat({ [k]: is ? k === 'va' ? null : off : k === 'u' && on === true ? 'single' : on }); }
 const SIZES = [8, 9, 10, 10.5, 11, 12, 14, 16, 18, 20, 22, 24, 26, 28, 36, 48, 72];
-function resize(up) { reformat((f, base) => { const s = runLook(base, f).size || 10, n = up ? SIZES.find(x => x > s) || Math.min(1638, Math.floor(s / 10) * 10 + 10) : [...SIZES].reverse().find(x => x < s) || Math.max(1, s - 1); return withLook(f, base, { size: s > 72 && !up ? Math.max(72, Math.ceil(s / 10) * 10 - 10) : n }); }); }
+function resize(up) { reformat((f, base) => withLook(f, base, { size: Math.min(1638, Math.max(1, (runLook(base, f).size || 10) + (up ? 1 : -1))) })); }
 const clearFormat = () => { if (collapsed()) pending = null; reformat(f => fmt(Object.fromEntries(WHERE.filter(k => f[k]).map(k => [k, f[k]]).concat(f.link ? [['style', 'Hyperlink']] : [])))); };
 const CASES = { sentence: s => s.toLowerCase().replace(/(^|[.!?]\s+)(\p{L})/gu, (_, a, b) => a + b.toUpperCase()), lower: s => s.toLowerCase(), upper: s => s.toUpperCase(), title: s => s.toLowerCase().replace(/(^|[^\p{L}\p{N}'’])(\p{L})/gu, (_, a, b) => a + b.toUpperCase()), toggle: s => [...s].map(c => c === c.toUpperCase() ? c.toLowerCase() : c.toUpperCase()).join('') };
 function changeCase(kind) {
