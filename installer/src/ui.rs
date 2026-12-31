@@ -3,7 +3,7 @@
 use crate::{APPS, Outcome, Step, install, remove, system::Places};
 use serde::Serialize;
 use std::sync::atomic::{AtomicBool, Ordering::SeqCst};
-use tauri::{AppHandle, State, WebviewUrl, WebviewWindowBuilder, WindowEvent, utils::config::WindowEffectsConfig, window::{Color, Effect}};
+use tauri::{AppHandle, State, WebviewUrl, WebviewWindowBuilder, WindowEvent, Theme, window::Color};
 use windows::{Win32::UI::WindowsAndMessaging::{IDYES, MB_ICONERROR, MB_ICONQUESTION, MB_OK, MB_YESNO, MessageBoxW}, core::HSTRING};
 
 struct Work { places: Places, packed: Option<Vec<u8>>, busy: AtomicBool }
@@ -36,13 +36,12 @@ pub fn window(places: Places, packed: Option<Vec<u8>>) -> Outcome<()> {
     tauri::Builder::default()
         .manage(Work { places, packed, busy: AtomicBool::new(false) })
         .setup(move |app| {
-            let mica = !test && windows_version::OsVersion::current().build >= 22000;
-            let page = WebviewUrl::App(if mica { "setup/index.html?mica&bar=fixed" } else { "setup/index.html?bar=fixed" }.into());
+            let page = WebviewUrl::App("setup/index.html?bar=fixed".into());
             // The web view's own files go to the temporary folder, so the setup leaves nothing among the user's settings.
-            let mut b = WebviewWindowBuilder::new(app, "main", page).title("Gridwell, Pagewell and Slidewell").inner_size(520.0, 516.0).resizable(false).maximizable(false).center().focused(!test).decorations(false)
-                .data_directory(std::env::temp_dir().join("gridwell-setup"));
-            if mica { b = b.transparent(true).effects(WindowEffectsConfig { effects: vec![Effect::Mica], ..Default::default() }); } else { b = b.background_color(Color(243, 243, 243, 255)); }
-            b.build()?; Ok(())
+            let w = WebviewWindowBuilder::new(app, "main", page).title("Gridwell, Pagewell and Slidewell").inner_size(520.0, 516.0).resizable(false).maximizable(false).center().focused(!test).decorations(false)
+                .data_directory(std::env::temp_dir().join("gridwell-setup")).build()?;
+            let _ = w.set_background_color(Some(if matches!(w.theme(), Ok(Theme::Dark)) { Color(0x20, 0x22, 0x22, 255) } else { Color(0xf1, 0xf3, 0xf3, 255) }));
+            Ok(())
         })
         .invoke_handler(tauri::generate_handler![begin, go, open_app, leave])
         // A half-finished copy would be worse than waiting a second.

@@ -1230,7 +1230,7 @@ dependencies = [
 
 [[package]]
 name = "gridwell"
-version = "0.1.0"
+version = "0.1.1"
 dependencies = [
  "gridwell-engine",
  "serde",
@@ -1242,7 +1242,7 @@ dependencies = [
 
 [[package]]
 name = "gridwell-engine"
-version = "0.1.0"
+version = "0.1.1"
 dependencies = [
  "jiff",
  "ooxml",
@@ -1633,7 +1633,7 @@ dependencies = [
 
 [[package]]
 name = "installer"
-version = "0.1.0"
+version = "0.1.1"
 dependencies = [
  "flate2",
  "serde",
@@ -1641,7 +1641,6 @@ dependencies = [
  "tauri-build",
  "windows",
  "windows-registry",
- "windows-version",
 ]
 
 [[package]]
@@ -2297,7 +2296,7 @@ checksum = "9f7c3e4beb33f85d45ae3e3a1792185706c8e16d043238c593331cc7cd313b50"
 
 [[package]]
 name = "ooxml"
-version = "0.1.0"
+version = "0.1.1"
 dependencies = [
  "quick-xml 0.38.4",
  "zip",
@@ -2311,7 +2310,7 @@ checksum = "04744f49eae99ab78e0d5c0b603ab218f515ea8cfe5a456d7629ad883a3b6e7d"
 
 [[package]]
 name = "pagewell"
-version = "0.1.0"
+version = "0.1.1"
 dependencies = [
  "base64 0.22.1",
  "ooxml",
@@ -2326,7 +2325,7 @@ dependencies = [
 
 [[package]]
 name = "pagewell-engine"
-version = "0.1.0"
+version = "0.1.1"
 dependencies = [
  "ooxml",
  "serde_json",
@@ -2967,7 +2966,7 @@ dependencies = [
 
 [[package]]
 name = "shell"
-version = "0.1.0"
+version = "0.1.1"
 dependencies = [
  "base64 0.22.1",
  "serde",
@@ -2978,7 +2977,6 @@ dependencies = [
  "windows",
  "windows-core",
  "windows-sys 0.61.2",
- "windows-version",
 ]
 
 [[package]]
@@ -3023,7 +3021,7 @@ checksum = "0c790de23124f9ab44544d7ac05d60440adc586479ce501c1d6d7da3cd8c9cf5"
 
 [[package]]
 name = "slidewell"
-version = "0.1.0"
+version = "0.1.1"
 dependencies = [
  "base64 0.22.1",
  "serde",
@@ -3037,7 +3035,7 @@ dependencies = [
 
 [[package]]
 name = "slidewell-engine"
-version = "0.1.0"
+version = "0.1.1"
 dependencies = [
  "ooxml",
  "serde",

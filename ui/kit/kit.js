@@ -429,7 +429,6 @@ function zoomer(onchange, { min = 25, max = 400 } = {}) {
 }
 function pane(title, body, onclose) { const el = h('aside', { class: 'k-pane', 'aria-label': title }, h('header', {}, title, h('button', { class: 'k-cmd', 'aria-label': 'Close', onclick: () => { el.remove(); onclose?.(); } }, icon('close'))), h('div', { class: 'body' }, body)); return el; }
 
-if (new URLSearchParams(location.search).has('mica')) document.documentElement.classList.add('mica');
 addEventListener('contextmenu', e => { if (!e.target.closest('input, textarea')) e.preventDefault(); });
 /** Pasted HTML as a document whose formatting is all in `style`. The page policy ignores style attributes in it, so they are applied by hand. */
 function parseHtml(html) {

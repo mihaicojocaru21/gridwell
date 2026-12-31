@@ -2,7 +2,6 @@
 'use strict';
 (async () => {
 const { h, invoke } = Kit, $ = id => document.getElementById(id), and = l => l.length < 2 ? l.join('') : l.slice(0, -1).join(', ') + ' and ' + l.at(-1);
-if (location.search.includes('mica')) document.documentElement.classList.add('mica');
 const { mode, folder, apps } = await invoke('begin'), removing = mode === 'remove';
 const ASK = {
   install: { head: 'Install the apps', intro: 'They open and save Excel, Word and PowerPoint files', go: 'Install', busy: 'Installing', tick: 'Add shortcuts to the desktop', note: `They go to ${folder}. Your default apps stay as they are.` },

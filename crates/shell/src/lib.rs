@@ -7,23 +7,19 @@ pub mod spell;
 pub mod update;
 use serde::{Deserialize, Serialize};
 use std::{path::{Path, PathBuf}, time::{SystemTime, UNIX_EPOCH}};
-use tauri::{utils::config::WindowEffectsConfig, window::{Color, Effect}, AppHandle, Manager, WebviewUrl, WebviewWindow, WebviewWindowBuilder};
+use tauri::{AppHandle, Manager, WebviewUrl, WebviewWindow, WebviewWindowBuilder};
 
-/// Opens a window on a page under ui/, with Mica behind it where Windows has it.
+/// Opens a window on a page under ui/. It is never transparent: without a Windows title bar, Windows does not draw Mica behind it and leaves it white.
 /// With OFFICE_TEST set, it opens without taking the keyboard from whatever the user is doing.
 pub fn window(app: &AppHandle, label: &str, page: &str, title: &str) -> tauri::Result<WebviewWindow> {
     let test = std::env::var_os("OFFICE_TEST").is_some();
-    // Screenshots taken by tests cannot see through a transparent window.
-    let mica = !test && windows_version::OsVersion::current().build >= 22000;
     // The main window draws its own bar, in the colours of the app. `winbar` in ui/kit/kit.js has the buttons.
     let bar = label == "main";
-    let url = WebviewUrl::App(format!("{page}?{}{}", if mica { "mica&" } else { "" }, if bar { "bar" } else { "" }).into());
-    let mut b = WebviewWindowBuilder::new(app, label, url).title(title).inner_size(1280.0, 820.0).min_inner_size(760.0, 480.0)
-        .focused(!test).disable_drag_drop_handler().decorations(!bar).theme(look::theme_named(&look::look(app)));
-    if mica {
-        b = b.transparent(true).effects(WindowEffectsConfig { effects: vec![Effect::Mica], ..Default::default() });
-    } else { b = b.background_color(Color(243, 243, 243, 255)); }
-    b.build()
+    let url = WebviewUrl::App(if bar { format!("{page}?bar") } else { page.into() }.into());
+    let w = WebviewWindowBuilder::new(app, label, url).title(title).inner_size(1280.0, 820.0).min_inner_size(760.0, 480.0)
+        .focused(!test).disable_drag_drop_handler().decorations(!bar).theme(look::theme_named(&look::look(app))).build()?;
+    look::paint(&w);
+    Ok(w)
 }
 
 fn now() -> u64 { SystemTime::now().duration_since(UNIX_EPOCH).map_or(0, |d| d.as_millis() as u64) }
