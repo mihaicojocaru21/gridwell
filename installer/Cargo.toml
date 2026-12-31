@@ -1,0 +1,15 @@
+[package]
+name = "installer"
+version.workspace = true
+edition = "2024"
+
+[build-dependencies]
+tauri-build = "2"
+
+[dependencies]
+flate2 = "1"
+serde = { version = "1", features = ["derive"] }
+tauri = "2"
+windows = { version = "0.62", features = ["Win32_Storage_FileSystem", "Win32_System_Com", "Win32_UI_Shell", "Win32_UI_WindowsAndMessaging"] }
+windows-registry = "0.6"
+windows-version = "0.1"

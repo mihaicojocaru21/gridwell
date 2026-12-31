@@ -1,0 +1,8 @@
+target/
+.work/
+gen/
+Gridwell.exe
+Pagewell.exe
+Slidewell.exe
+Gridwell Setup.exe
+Gridwell-Setup.exe

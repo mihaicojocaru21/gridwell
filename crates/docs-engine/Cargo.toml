@@ -1,0 +1,8 @@
+[package]
+name = "pagewell-engine"
+version.workspace = true
+edition = "2024"
+
+[dependencies]
+ooxml = { path = "../ooxml" }
+serde_json = "1"

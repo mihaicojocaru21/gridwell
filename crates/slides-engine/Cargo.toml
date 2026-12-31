@@ -1,0 +1,12 @@
+[package]
+name = "slidewell-engine"
+version.workspace = true
+edition = "2024"
+
+[dependencies]
+ooxml = { path = "../ooxml" }
+serde = { version = "1", features = ["derive"] }
+
+
+[dev-dependencies]
+serde_json = "1"

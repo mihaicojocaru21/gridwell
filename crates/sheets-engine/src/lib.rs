@@ -1,0 +1,48 @@
+//! Gridwell's spreadsheet engine: formulas, cells, undo and Excel files.
+//! It knows nothing about the user interface.
+mod flash;
+mod carry;
+mod charts;
+mod chartlook;
+mod clip;
+mod data;
+mod drawing;
+mod eval;
+mod extras;
+mod formula;
+mod functions;
+mod lists;
+mod more;
+mod notes;
+mod numfmt;
+mod outline;
+mod parts;
+mod pivot;
+mod pivotfile;
+mod protect;
+mod recalc;
+mod slicers;
+mod spark;
+mod structure;
+mod search;
+mod shapes;
+mod tables;
+mod value;
+mod workbook;
+mod xlsx;
+
+pub use data::Choice;
+pub use shapes::Shape;
+pub use search::{Found, Question, Seek};
+pub use extras::{Block, Plan, PlanSheet, Tab, CellInfo, Check, Cond, Done, Look, NameView, Page, Picture, Refusal, Rule, Stop, Task};
+pub use lists::List;
+pub use protect::Guard;
+pub use serde_json::Value as Json;
+pub use pivot::{Entry, Pivot, PivotView};
+pub use drawing::Source;
+pub use outline::Outline;
+pub use slicers::{Item, Slicer, SlicerView};
+pub use spark::{Spark, Sparks};
+pub use structure::{Axis, Chart, Labels, Trend, ChartData, ChartKind, ChartView, Part, Filter, Series, SheetInfo};
+pub use value::{Align, ErrorKind, Format, Line, LineStyle, NumFmt, VAlign, Value};
+pub use workbook::{Border, CellView, Clip, FormatPatch, Rect, Stats, Workbook, MAX_COLS, MAX_ROWS};

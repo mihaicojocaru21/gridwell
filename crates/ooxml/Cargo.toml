@@ -1,0 +1,8 @@
+[package]
+name = "ooxml"
+version.workspace = true
+edition = "2024"
+
+[dependencies]
+quick-xml = "0.38"
+zip = { version = "8", default-features = false, features = ["deflate"] }

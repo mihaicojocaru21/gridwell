@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<title>Gridwell</title>
+<link rel="stylesheet" href="../kit/kit.css">
+<link rel="stylesheet" href="style.css">
+<script src="../kit/kit.js" defer></script>
+<script src="functions.js" defer></script>
+<script src="templates.js" defer></script>
+<script src="chart.js" defer></script>
+<script src="chartlook.js" defer></script>
+<script src="grid.js" defer></script>
+<script src="outline.js" defer></script>
+<script src="spark.js" defer></script>
+<script src="slicer.js" defer></script>
+<script src="tables.js" defer></script>
+<script src="../slides/shapes.js" defer></script>
+<script src="shapes.js" defer></script>
+<script src="pivot.js" defer></script>
+<script src="edit.js" defer></script>
+<script src="dialogs.js" defer></script>
+<script src="print.js" defer></script>
+<script src="find.js" defer></script>
+<script src="protect.js" defer></script>
+<script src="main.js" defer></script>
+<header id="ribbon"></header>
+<main id="work">
+  <div id="formula">
+    <div class="k-combo" id="wherebox"><input id="where" aria-label="Name box" spellcheck="false" autocomplete="off"><button id="wheremore" tabindex="-1" aria-label="Names"></button></div>
+    <button class="k-cmd" id="cancel" tabindex="-1" data-tip="Cancel" data-keys="Esc" aria-label="Cancel"></button>
+    <button class="k-cmd" id="enter" tabindex="-1" data-tip="Enter" data-keys="Enter" aria-label="Enter"></button>
+    <button class="k-cmd" id="fx" tabindex="-1" data-tip="Insert function" data-keys="Shift+F3" aria-label="Insert function"></button>
+    <textarea id="bar" rows="1" aria-label="Formula bar" spellcheck="false" autocomplete="off"></textarea>
+    <button class="k-cmd" id="taller" tabindex="-1" data-tip="Expand formula bar" data-keys="Ctrl+Shift+U" aria-label="Expand formula bar"></button>
+  </div>
+  <div id="middle"><div id="sheet">
+    <div id="rowlevels"></div><div id="collevels"></div>
+    <div id="colgroups"><div></div><div class="fixed"></div></div>
+    <div id="rowgroups"><div></div><div class="fixed"></div></div>
+    <button id="corner" tabindex="-1" aria-label="Select all"></button>
+    <div id="cols"><div></div><div class="fixed"></div></div>
+    <div id="rows"><div></div><div class="fixed"></div></div>
+    <div id="grid">
+      <div id="scroll" tabindex="-1"><div id="content"></div></div>
+      <div id="over"><textarea id="edit" rows="1" spellcheck="false" autocomplete="off"></textarea></div>
+    </div>
+  </div></div>
+  <div id="strip"><button class="k-cmd" id="allsheets" tabindex="-1" data-tip="All sheets" aria-label="All sheets"></button><div id="tabs" role="tablist"></div><button class="k-cmd" id="add" tabindex="-1" data-tip="New sheet" data-keys="Shift+F11" aria-label="New sheet"></button></div>
+</main>
+<footer id="status" class="k-status"><span id="mode">Ready</span><span class="k-space"></span><button class="k-cmd" id="stats" tabindex="-1" data-tip="Choose what to show"></button></footer>
+<div id="printout"></div>
+</html>

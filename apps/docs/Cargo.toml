@@ -1,0 +1,17 @@
+[package]
+name = "pagewell"
+version.workspace = true
+edition = "2024"
+
+[build-dependencies]
+tauri-build = "2"
+
+[dependencies]
+base64 = "0.22"
+pagewell-engine = { path = "../../crates/docs-engine" }
+ooxml = { path = "../../crates/ooxml" }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+shell = { path = "../../crates/shell" }
+tauri = "2"
+tauri-plugin-dialog = "2"
